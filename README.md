@@ -31,6 +31,8 @@ A French version of this README is available: [README.fr.md](README.fr.md).
 chrom-rs = "0.6"
 ```
 
+Minimum supported Rust version (MSRV): **1.88**, checked in CI. Raising it is treated as a breaking change (DQ-017).
+
 ---
 
 ## Quick Start

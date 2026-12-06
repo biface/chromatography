@@ -101,6 +101,56 @@ jobs:
       #   run: cargo test --features async
 
   # ────────────────────────────────────────────────────────────────────────────
+  # MSRV — the library builds on the rust-version declared in Cargo.toml
+  # Pull requests only. --lib: dev-dependencies are outside the MSRV contract
+  # (criterion 0.8 needs a newer toolchain). DQ-017, #80.
+  # ────────────────────────────────────────────────────────────────────────────
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read rust-version from Cargo.toml
+        id: msrv
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "chrom-rs") | .rust_version')
+          if [ -z "$version" ] || [ "$version" = "null" ]; then
+            echo "rust-version is not declared in Cargo.toml" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust ${{ steps.msrv.outputs.version }}
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev pkg-config
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/
+          key: ${{ runner.os }}-msrv-${{ steps.msrv.outputs.version }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-msrv-${{ steps.msrv.outputs.version }}-
+
+      - name: cargo check — default features
+        run: cargo +${{ steps.msrv.outputs.version }} check --locked --lib
+
+      - name: cargo check — all features
+        run: cargo +${{ steps.msrv.outputs.version }} check --locked --lib --all-features
+
+  # ────────────────────────────────────────────────────────────────────────────
   # Doc — generation and deployment to GitHub Pages
   # Triggered on push to master only
   # ────────────────────────────────────────────────────────────────────────────

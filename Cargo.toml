@@ -2,6 +2,7 @@
 name = "chrom-rs"
 version = "0.7.0"
 edition = "2024"
+rust-version = "1.88"
 description = "Liquid chromatography simulator — Langmuir isotherms, numerical solvers (Euler, RK4), CLI and config-file interface"
 license = "Apache-2.0"
 repository = "https://github.com/biface/chromatography"
