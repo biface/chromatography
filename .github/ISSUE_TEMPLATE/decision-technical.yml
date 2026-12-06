@@ -1,0 +1,170 @@
+name: "🧭 Design Decision — Technical"
+description: >
+  Propose or document a technical decision. The category is fixed by this
+  template — Implementation, dependencies, libraries, licensing, distribution.
+title: "[DT-NNN] "
+labels:
+  - "type: decision"
+  - "status: triage"
+
+body:
+  - type: markdown
+    attributes:
+      value: >
+        **Category: Technical** — fixed by this template. `type: decision` is
+        the only label this form applies; do not add a category label. The
+        NNN counter is shared across DA, DD, DT and DQ: check all four
+        prefixes for the next free number.
+
+  - type: input
+    id: summary
+    attributes:
+      label: "Summary"
+      description: >
+        One sentence stating the decision in plain language, distinct from
+        the short issue title and from the Context below.
+      placeholder: "One sentence describing the decision."
+    validations:
+      required: true
+
+  - type: input
+    id: target-version
+    attributes:
+      label: "Target version"
+      description: >
+        Project version where this decision takes effect (= milestone), or
+        `None (exit criterion, no fixed milestone)` for a 1.0.0 exit
+        criterion (DQ-017, #78).
+      placeholder: "0.7.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context"
+      description: >
+        Why is this decision necessary?
+        What constraint, gap, or opportunity motivates it?
+      placeholder: |
+        The current dependency on `xxx` prevents…
+    validations:
+      required: true
+
+  - type: textarea
+    id: options
+    attributes:
+      label: "Options considered"
+      description: "List the alternatives with their trade-offs."
+      placeholder: |
+        | Option | Advantage | Risk |
+        |--------|-----------|------|
+        | **A** — … | … | … |
+        | **B** — … | … | … |
+        | **C** — … | … | … |
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: decision
+    attributes:
+      label: "Decision"
+      description: "The chosen option and a brief justification."
+      placeholder: "Option A — because…"
+    validations:
+      required: false
+
+  - type: textarea
+    id: consequences
+    attributes:
+      label: "Consequences"
+      description: >
+        Impact on the public API, dependencies, tests, backward compatibility
+        (a breaking change bumps the minor version, DQ-017), or future
+        decisions. Name any root file this touches: README, CHANGELOG,
+        CODE_OF_CONDUCT, CONTRIBUTING, LICENSE/NOTICE.
+      placeholder: |
+        - Changes the signature of `PhysicalModel::xxx` → breaking change, minor bump
+        - Requires a new dependency: `yyy`
+        - Related: #xx (D_-NNN)
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: "Affected scopes"
+      description: "Apply the matching `scope:` labels manually after creation."
+      options:
+        - label: "`api` — public traits or types (`PhysicalModel`, `Scenario`, `NumericalSolver`…)"
+        - label: "`ui` — CLI surface, output formatting, error messages"
+        - label: "`docs` — rustdoc, KaTeX, examples, wiki"
+        - label: "`tests` — unit and integration tests, `validation/`, doctests, coverage"
+        - label: "`ci` — GitHub Actions, MSRV, cargo-semver-checks"
+        - label: "`build` — `Cargo.toml`, features, release packaging"
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "Priority"
+      description: "Apply the matching `priority:` label after creation."
+      options:
+        - "none — someday, out of sprint"
+        - "low — before the next minor version"
+        - "medium — in the target version"
+        - "high — blocks the release or CI"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: effort
+    attributes:
+      label: "Estimated effort"
+      description: >
+        Time to document, validate, and integrate the decision.
+        Apply the matching `effort:` label after creation.
+      options:
+        - "XS — < 1 h (obvious, immediate consensus)"
+        - "S  — half-day (light research)"
+        - "M  — 1 day (prototype or benchmark needed)"
+        - "L  — 2–3 days (refactoring involved)"
+        - "XL — > 3 days (major architectural impact)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ecosystem
+    attributes:
+      label: "Ecosystem layer"
+      description: "Apply the matching `ecosystem:` label after creation."
+      options:
+        - "language — Rust idioms, borrow checker, traits, generics, MSRV"
+        - "framework — nalgebra, faer, rayon, thiserror"
+        - "ops — crates.io publishing, packaging, NOTICE"
+        - "pipeline — cargo, cargo-llvm-cov, clippy, cargo-semver-checks, GitHub Actions"
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: "Related issues & references"
+      description: "Previous decision issues, GitHub issues, PRs, relevant Rust RFCs."
+      placeholder: |
+        - Follows from: #8 (DA-003 — WHAT/HOW separation)
+        - Blocks: #xx (FEAT: …)
+        - Rust RFC: https://…
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: done-checklist
+    attributes:
+      label: "Closing checklist"
+      description: "Check all boxes before closing the issue."
+      options:
+        - label: "Affected modules are identified"
+        - label: "Implementation issues / PRs are linked"
+        - label: "The decision, and any later amendment, is recorded as a comment on this issue — the body is never rewritten"
+        - label: "The `status: closed` label has been applied"
