@@ -12,6 +12,7 @@ Versioning: [SemVer](https://semver.org/)
 ### Added
 - Minimum supported Rust version declared: `rust-version = "1.88"` in `Cargo.toml`, found with `cargo msrv find` (the floor comes from `home` 0.5.12, pulled in by `dynamic-cli` 0.9.0 through `rustyline`). Under DQ-017, raising it is a breaking change ([#80](https://github.com/biface/chromatography/issues/80)).
 - `ci.yml`: `msrv` job, on pull requests after `test`. It reads `rust-version` from `Cargo.toml`, installs that toolchain and runs `cargo check --locked --lib` with default features and with `--all-features`. Dev-dependencies are outside the MSRV contract ([#80](https://github.com/biface/chromatography/issues/80)).
+- `ci.yml`: `semver-checks` job, on pull requests after `test`. `cargo semver-checks --all-features` compares the crate with the latest version published on crates.io and blocks when the version bump does not cover the API changes; a second, non-blocking run with `--release-type patch` lists every breaking change ([#86](https://github.com/biface/chromatography/issues/86)).
 
 ### Changed
 - `Cargo.toml`: version `0.6.0` → `0.7.0`, so that `cargo-semver-checks` measures the breaking changes of this cycle against a minor bump.
