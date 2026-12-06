@@ -1,20 +1,29 @@
-name: "🧭 Design Decision (DD)"
+name: "🧭 Design Decision — Architecture"
 description: >
-  Propose or document an architecture / design decision.
-title: "[DD-NNN] "
+  Propose or document a architecture decision. The category is fixed by this
+  template — Module and layer boundaries, public traits, the WHAT/HOW split, the oxiflow layering.
+title: "[DA-NNN] "
 labels:
   - "type: decision"
   - "status: triage"
 
 body:
-  - type: input
-    id: dd-id
+  - type: markdown
     attributes:
-      label: "DD Identifier"
+      value: >
+        **Category: Architecture** — fixed by this template. `type: decision` is
+        the only label this form applies; do not add a category label. The
+        NNN counter is shared across DA, DD, DT and DQ: check all four
+        prefixes for the next free number.
+
+  - type: input
+    id: summary
+    attributes:
+      label: "Summary"
       description: >
-        Three-digit sequential number with dash separator (e.g. DD-019).
-        Check open DD issues on the repository for the next available number.
-      placeholder: "DD-NNN"
+        One sentence stating the decision in plain language, distinct from
+        the short issue title and from the Context below.
+      placeholder: "One sentence describing the decision."
     validations:
       required: true
 
@@ -22,8 +31,11 @@ body:
     id: target-version
     attributes:
       label: "Target version"
-      description: "Project version where this decision takes effect (= milestone)."
-      placeholder: "0.1.0"
+      description: >
+        Project version where this decision takes effect (= milestone), or
+        `None (exit criterion, no fixed milestone)` for a 1.0.0 exit
+        criterion (DQ-017, #78).
+      placeholder: "0.7.0"
     validations:
       required: true
 
@@ -35,8 +47,7 @@ body:
         Why is this decision necessary?
         What constraint, gap, or opportunity motivates it?
       placeholder: |
-        The `xxx` module does not yet support…
-        The current abstraction `yyy` causes the following issue…
+        The boundary between `physics/` and `solver/` does not yet…
     validations:
       required: true
 
@@ -69,12 +80,14 @@ body:
     attributes:
       label: "Consequences"
       description: >
-        Impact on the public API, dependencies, tests,
-        backward compatibility, or future decisions.
+        Impact on the public API, dependencies, tests, backward compatibility
+        (a breaking change bumps the minor version, DQ-017), or future
+        decisions. Name any root file this touches: README, CHANGELOG,
+        CODE_OF_CONDUCT, CONTRIBUTING, LICENSE/NOTICE.
       placeholder: |
-        - Changes the signature of `xxx` → breaking change if not feature-flagged
+        - Changes the signature of `PhysicalModel::xxx` → breaking change, minor bump
         - Requires a new dependency: `yyy`
-        - Related: #xx (DD-NNN)
+        - Related: #xx (D_-NNN)
     validations:
       required: false
 
@@ -84,10 +97,12 @@ body:
       label: "Affected scopes"
       description: "Apply the matching `scope:` labels manually after creation."
       options:
-        - label: "`api` — public traits or types (`PhysicalModel`, `Scenario`, `Solver`…)"
-        - label: "`docs` — rustdoc, examples, guides"
-        - label: "`tests` — unit tests, integration tests, doctests"
-        - label: "`ci` — GitHub Actions, coverage, semver-checks"
+        - label: "`api` — public traits or types (`PhysicalModel`, `Scenario`, `NumericalSolver`…)"
+        - label: "`ui` — CLI surface, output formatting, error messages"
+        - label: "`docs` — rustdoc, KaTeX, examples, wiki"
+        - label: "`tests` — unit and integration tests, `validation/`, doctests, coverage"
+        - label: "`ci` — GitHub Actions, MSRV, cargo-semver-checks"
+        - label: "`build` — `Cargo.toml`, features, release packaging"
 
   - type: dropdown
     id: priority
@@ -95,10 +110,10 @@ body:
       label: "Priority"
       description: "Apply the matching `priority:` label after creation."
       options:
-        - "none — informational, not urgent"
-        - "low — to address in target version"
-        - "medium — blocks a feature"
-        - "high — blocks the release"
+        - "none — someday, out of sprint"
+        - "low — before the next minor version"
+        - "medium — in the target version"
+        - "high — blocks the release or CI"
     validations:
       required: true
 
@@ -135,10 +150,10 @@ body:
     id: references
     attributes:
       label: "Related issues & references"
-      description: "Previous DD issues, GitHub issues, PRs, relevant Rust RFCs."
+      description: "Previous decision issues, GitHub issues, PRs, relevant Rust RFCs."
       placeholder: |
-        - Follows from: #xx (DD-001 — licence)
-        - Blocks: #xx (feat: output JSON)
+        - Follows from: #8 (DA-003 — WHAT/HOW separation)
+        - Blocks: #xx (FEAT: …)
         - Rust RFC: https://…
     validations:
       required: false
@@ -151,4 +166,5 @@ body:
       options:
         - label: "Affected modules are identified"
         - label: "Implementation issues / PRs are linked"
+        - label: "The decision, and any later amendment, is recorded as a comment on this issue — the body is never rewritten"
         - label: "The `status: closed` label has been applied"

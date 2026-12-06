@@ -9,6 +9,9 @@ Versioning: [SemVer](https://semver.org/)
 
 ## [Unreleased]
 
+### Changed
+- `.github/ISSUE_TEMPLATE/`: the generic `decision.yml` form is replaced by one form per decision category — `decision-architecture.yml` (`[DA-NNN]`), `decision-design.yml` (`[DD-NNN]`), `decision-technical.yml` (`[DT-NNN]`) and `decision-quality.yml` (`[DQ-NNN]`). The category comes from the form, the identifier lives in the title only (the `DD Identifier` field is gone), and a `Summary` field is added. `Target version` accepts `None (exit criterion, no fixed milestone)` for 1.0.0 exit criteria (DQ-017, [#78](https://github.com/biface/chromatography/issues/78)). Priority, effort and ecosystem options match the repository labels; `build` joins the scopes. No FEM-invariant field: it only concerns decisions touching oxiflow, as already settled by #22 and #23 ([#79](https://github.com/biface/chromatography/issues/79)).
+
 ---
 
 ## [0.6.0] — 2026-09-09
