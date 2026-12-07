@@ -120,11 +120,16 @@ résultat une fois complet :
 
 ```bash
 chrom-rs config --model single lambda=1.2 langmuir-k=0.4 port-number=2.0 \
-                                column-length=0.25 n-points=100 dz=0.0025 fe=1.5 ue=0.0025 \
+                                porosity=0.4 velocity=0.001 column-length=0.25 n-points=100 \
         config --solver RK4 total-time=600 time-steps=10000 \
         save --target model-single --file model.yml \
         save --target solver --file solver.yml
 ```
+
+`--model` prend les grandeurs de la colonne et de la phase mobile
+(`porosity`, `velocity`, `column-length`, `n-points`). Les valeurs stockées
+dans `model.yml` (`dz`, `fe`, `ue`) en sont déduites par `save` ; elles ne
+se saisissent pas directement.
 
 ---
 

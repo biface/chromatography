@@ -9,12 +9,18 @@ Versioning: [SemVer](https://semver.org/)
 
 ## [Unreleased]
 
+### Breaking changes
+- `config --model single` takes the domain inputs `porosity` and `velocity`; `dz`, `fe` and `ue` are removed. `config --model multi` drops `dz`, `fe`, `ue` and `stationary-fraction`, and keeps `n-points`, `porosity`, `velocity` and `column-length`. `--model species` is unchanged. A script that still passes a removed key fails at parse time with `dynamic-cli`'s unknown-parameter error, which lists the valid keys. Migration: replace `fe=... ue=...` with the `porosity` and `velocity` they came from (`fe = (1 − ε)/ε`, `ue = u/ε`) and drop `dz`, which follows from `column-length` and `n-points`. The `model.yml` format does not change ([#81](https://github.com/biface/chromatography/issues/81)).
+- `cli::builders`: `SingleModelBuilder` loses its `dz`, `fe` and `ue` fields and gains `porosity` and `velocity`; `MultiModelBuilder` loses `dz`, `fe`, `ue` and `stationary_fraction`. Both now carry the model's domain inputs only ([#81](https://github.com/biface/chromatography/issues/81)).
+
 ### Added
 - Minimum supported Rust version declared: `rust-version = "1.88"` in `Cargo.toml`, found with `cargo msrv find` (the floor comes from `home` 0.5.12, pulled in by `dynamic-cli` 0.9.0 through `rustyline`). Under DQ-017, raising it is a breaking change ([#80](https://github.com/biface/chromatography/issues/80)).
 - `ci.yml`: `msrv` job, on pull requests after `test`. It reads `rust-version` from `Cargo.toml`, installs that toolchain and runs `cargo check --locked --lib` with default features and with `--all-features`. Dev-dependencies are outside the MSRV contract ([#80](https://github.com/biface/chromatography/issues/80)).
 - `ci.yml`: `semver-checks` job, on pull requests after `test`. `cargo semver-checks --all-features` compares the crate with the latest version published on crates.io and blocks when the version bump does not cover the API changes; a second, non-blocking run with `--release-type patch` lists every breaking change ([#86](https://github.com/biface/chromatography/issues/86)).
 
 ### Changed
+- `save --target model-single|model-multi` derives `dz`, `fe`, `ue` (and `stationary_fraction` for multi-species) from the pending domain inputs, through `domain::Column` and `domain::MobilePhase`, with the same formulas as the Langmuir constructors. It now rejects an out-of-range `porosity`, `velocity`, `column-length` or `n-points` with an error naming the option, before writing anything; it previously checked only that fields were set. The YAML is still assembled by hand until [#82](https://github.com/biface/chromatography/issues/82) ([#81](https://github.com/biface/chromatography/issues/81)).
+- `README.md`/`README.fr.md`, `src/cli/mod.rs`, `src/main.rs`: `config --model` usage updated for the domain inputs ([#81](https://github.com/biface/chromatography/issues/81)).
 - `Cargo.toml`: version `0.6.0` → `0.7.0`, so that `cargo-semver-checks` measures the breaking changes of this cycle against a minor bump.
 - `Cargo.lock` is now tracked: it was ignored by `.gitignore`. The `msrv` job runs with `--locked`, CI cache keys now hash a real lockfile, and release binaries build from pinned versions ([#80](https://github.com/biface/chromatography/issues/80)).
 - `README.md`/`README.fr.md`: MSRV stated in the Installation section ([#80](https://github.com/biface/chromatography/issues/80)).
