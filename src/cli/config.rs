@@ -10,9 +10,12 @@
 //! # Scope of this file today
 //!
 //! `--model single`/`multi`/`species` (#68, #69), `--solver` (#70), and
-//! `--initial-condition`/`--injection` (#71) are all wired up. `save`
-//! ([#72](https://github.com/biface/chromatography/issues/72)) lands in a
-//! later, separate commit.
+//! `--initial-condition`/`--injection` (#71) are all wired up; `save`
+//! ([#72](https://github.com/biface/chromatography/issues/72)) lives in
+//! [`crate::cli::save`]. Since
+//! [#81](https://github.com/biface/chromatography/issues/81), `--model
+//! single`/`multi` take domain inputs (`porosity`, `velocity`,
+//! `column-length`, `n-points`) and never the derived `dz`/`fe`/`ue`.
 
 use std::collections::HashMap;
 
@@ -172,8 +175,10 @@ fn known_species_names(ctx: &ChromContext) -> Vec<String> {
     }
 }
 
-/// Reads the eight `LangmuirSingle`-shaped sub-parameters of a `--model
-/// single ...` occurrence into a [`SingleModelBuilder`].
+/// Reads the seven domain-input sub-parameters of a `--model single ...`
+/// occurrence into a [`SingleModelBuilder`]. The derived values (`dz`,
+/// `fe`, `ue`) are not accepted here; they are computed when the model is
+/// built (#81).
 ///
 /// Each value has already been type-validated by `dynamic-cli` against
 /// `commands.yml`'s `option_parameters` declaration (stored as a string
@@ -184,16 +189,16 @@ fn parse_single_fields(params: &HashMap<String, String>) -> anyhow::Result<Singl
         lambda: parse_optional_f64(params, "lambda")?,
         langmuir_k: parse_optional_f64(params, "langmuir-k")?,
         port_number: parse_optional_f64(params, "port-number")?,
+        porosity: parse_optional_f64(params, "porosity")?,
+        velocity: parse_optional_f64(params, "velocity")?,
         column_length: parse_optional_f64(params, "column-length")?,
         n_points: parse_optional_usize(params, "n-points")?,
-        dz: parse_optional_f64(params, "dz")?,
-        fe: parse_optional_f64(params, "fe")?,
-        ue: parse_optional_f64(params, "ue")?,
     })
 }
 
-/// Reads the eight `LangmuirMulti`-shaped scalar sub-parameters of a
-/// `--model multi ...` occurrence into a [`MultiModelBuilder`]. `species` is
+/// Reads the four domain-input scalar sub-parameters of a `--model multi
+/// ...` occurrence into a [`MultiModelBuilder`]. The derived values (`dz`,
+/// `fe`, `ue`, `stationary_fraction`) are not accepted here (#81). `species` is
 /// always empty here — species are added exclusively through
 /// [`parse_species_fields`] / [`ChromContext::add_species`], never through
 /// this occurrence, so ordering across chained occurrences stays
@@ -204,10 +209,6 @@ fn parse_multi_fields(params: &HashMap<String, String>) -> anyhow::Result<MultiM
         porosity: parse_optional_f64(params, "porosity")?,
         velocity: parse_optional_f64(params, "velocity")?,
         column_length: parse_optional_f64(params, "column-length")?,
-        dz: parse_optional_f64(params, "dz")?,
-        fe: parse_optional_f64(params, "fe")?,
-        ue: parse_optional_f64(params, "ue")?,
-        stationary_fraction: parse_optional_f64(params, "stationary-fraction")?,
         species: Vec::new(),
     })
 }
@@ -326,19 +327,21 @@ mod tests {
         }
     }
 
+    /// The seven `--model single` domain inputs, TFA reference values.
+    const SINGLE_FIELDS: [(&str, &str); 7] = [
+        ("lambda", "1.2"),
+        ("langmuir-k", "0.4"),
+        ("port-number", "2.0"),
+        ("porosity", "0.4"),
+        ("velocity", "0.001"),
+        ("column-length", "0.25"),
+        ("n-points", "100"),
+    ];
+
     #[test]
-    fn test_one_call_sets_all_eight_fields() {
+    fn test_one_call_sets_all_seven_fields() {
         let mut ctx = ChromContext::new();
-        let args = model_args(vec![single_occurrence(&[
-            ("lambda", "1.2"),
-            ("langmuir-k", "0.4"),
-            ("port-number", "2.0"),
-            ("column-length", "0.25"),
-            ("n-points", "100"),
-            ("dz", "0.0025"),
-            ("fe", "1.5"),
-            ("ue", "0.0025"),
-        ])]);
+        let args = model_args(vec![single_occurrence(&SINGLE_FIELDS)]);
 
         ConfigHandler
             .execute(&mut ctx, &args)
@@ -349,47 +352,27 @@ mod tests {
                 assert_eq!(single.lambda, Some(1.2));
                 assert_eq!(single.langmuir_k, Some(0.4));
                 assert_eq!(single.port_number, Some(2.0));
+                assert_eq!(single.porosity, Some(0.4));
+                assert_eq!(single.velocity, Some(0.001));
                 assert_eq!(single.column_length, Some(0.25));
                 assert_eq!(single.n_points, Some(100));
-                assert_eq!(single.dz, Some(0.0025));
-                assert_eq!(single.fe, Some(1.5));
-                assert_eq!(single.ue, Some(0.0025));
             }
             other => panic!("expected Single, got {other:?}"),
         }
     }
 
     #[test]
-    fn test_eight_chained_calls_produce_the_same_pending_state_as_one() {
+    fn test_seven_chained_calls_produce_the_same_pending_state_as_one() {
         let mut ctx_one_call = ChromContext::new();
         ConfigHandler
             .execute(
                 &mut ctx_one_call,
-                &model_args(vec![single_occurrence(&[
-                    ("lambda", "1.2"),
-                    ("langmuir-k", "0.4"),
-                    ("port-number", "2.0"),
-                    ("column-length", "0.25"),
-                    ("n-points", "100"),
-                    ("dz", "0.0025"),
-                    ("fe", "1.5"),
-                    ("ue", "0.0025"),
-                ])]),
+                &model_args(vec![single_occurrence(&SINGLE_FIELDS)]),
             )
             .expect("must succeed");
 
         let mut ctx_chained = ChromContext::new();
-        let fields: [(&str, &str); 8] = [
-            ("lambda", "1.2"),
-            ("langmuir-k", "0.4"),
-            ("port-number", "2.0"),
-            ("column-length", "0.25"),
-            ("n-points", "100"),
-            ("dz", "0.0025"),
-            ("fe", "1.5"),
-            ("ue", "0.0025"),
-        ];
-        for field in fields {
+        for field in SINGLE_FIELDS {
             ConfigHandler
                 .execute(
                     &mut ctx_chained,
@@ -441,10 +424,6 @@ mod tests {
                 ("porosity", "0.4"),
                 ("velocity", "0.001"),
                 ("column-length", "0.25"),
-                ("dz", "0.0025"),
-                ("fe", "1.5"),
-                ("ue", "0.0025"),
-                ("stationary-fraction", "0.6"),
             ],
         )]);
 
@@ -456,10 +435,64 @@ mod tests {
             Some(ModelBuilder::Multi(multi)) => {
                 assert_eq!(multi.n_points, Some(100));
                 assert_eq!(multi.porosity, Some(0.4));
-                assert_eq!(multi.stationary_fraction, Some(0.6));
+                assert_eq!(multi.velocity, Some(0.001));
+                assert_eq!(multi.column_length, Some(0.25));
                 assert!(multi.species.is_empty());
             }
             other => panic!("expected Multi, got {other:?}"),
+        }
+    }
+
+    // ── #81: derived values are no longer accepted ──────────────────────
+
+    /// Parses `tokens` against the real `config` definition from the
+    /// embedded `commands.yml`, the way `dynamic-cli` does before any
+    /// handler runs.
+    fn parse_config_tokens(tokens: &[&str]) -> dynamic_cli::Result<HashMap<String, ParsedValue>> {
+        let config = dynamic_cli::config::loader::load_yaml(crate::cli::COMMANDS_YML)
+            .expect("embedded commands.yml must load");
+        let definition = config
+            .commands
+            .iter()
+            .find(|c| c.name == "config")
+            .expect("config command must be declared");
+        let args: Vec<String> = tokens.iter().map(|t| t.to_string()).collect();
+        dynamic_cli::CliParser::new(definition).parse_typed(&args)
+    }
+
+    #[test]
+    fn test_domain_inputs_are_accepted_by_dcli() {
+        parse_config_tokens(&[
+            "--model",
+            "single",
+            "porosity=0.4",
+            "velocity=0.001",
+            "--model",
+            "multi",
+            "porosity=0.4",
+            "velocity=0.001",
+        ])
+        .expect("domain inputs must parse for single and multi");
+    }
+
+    #[test]
+    fn test_removed_derived_values_are_rejected_by_dcli() {
+        for (discriminant, key) in [
+            ("single", "dz"),
+            ("single", "fe"),
+            ("single", "ue"),
+            ("multi", "dz"),
+            ("multi", "fe"),
+            ("multi", "ue"),
+            ("multi", "stationary-fraction"),
+        ] {
+            let token = format!("{key}=0.5");
+            let err = parse_config_tokens(&["--model", discriminant, &token])
+                .expect_err("a removed sub-parameter must be rejected");
+            assert!(
+                err.to_string().contains(key),
+                "--model {discriminant} {token}: error should name '{key}', got: {err}"
+            );
         }
     }
 
