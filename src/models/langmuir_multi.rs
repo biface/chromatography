@@ -363,7 +363,7 @@ impl LangmuirMulti {
         for sp in &species {
             if !seen.insert(&sp.name) {
                 return Err(format!(
-                    "Duplicate speciees name '{}' in intial species list",
+                    "Duplicate species name '{}' in initial species list",
                     sp.name
                 ));
             }
