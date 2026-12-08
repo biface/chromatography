@@ -1,4 +1,4 @@
-//! Output module for simulation results
+//! Result visualisation and data export.
 //!
 //! This module provides tools to output simulation results in various formats:
 //! - **Visualization**: PNG/SVG plots using plotters

@@ -31,6 +31,8 @@ A French version of this README is available: [README.fr.md](README.fr.md).
 chrom-rs = "0.6"
 ```
 
+Minimum supported Rust version (MSRV): **1.88**, checked in CI. Raising it is treated as a breaking change (DQ-017).
+
 ---
 
 ## Quick Start
@@ -115,11 +117,15 @@ chaining); `save` writes the result out once it's complete:
 
 ```bash
 chrom-rs config --model single lambda=1.2 langmuir-k=0.4 port-number=2.0 \
-                                column-length=0.25 n-points=100 dz=0.0025 fe=1.5 ue=0.0025 \
+                                porosity=0.4 velocity=0.001 column-length=0.25 n-points=100 \
         config --solver RK4 total-time=600 time-steps=10000 \
         save --target model-single --file model.yml \
         save --target solver --file solver.yml
 ```
+
+`--model` takes the column and mobile-phase inputs (`porosity`, `velocity`,
+`column-length`, `n-points`). The values stored in `model.yml` (`dz`, `fe`,
+`ue`) are derived from them by `save`; they cannot be passed directly.
 
 ---
 

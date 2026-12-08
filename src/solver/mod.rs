@@ -1,4 +1,4 @@
-//! Numerical solvers
+//! Numerical solvers and simulation infrastructure.
 //!
 //! This module provides traits and implementations for numerical solvers.
 //! A numerical solver applies a numerical method to solve the equations
@@ -355,7 +355,6 @@
 // =================================================================================================
 
 mod boundary;
-/// Concrete solver implementations: Forward Euler and Runge-Kutta 4.
 pub mod methods;
 mod scenario;
 mod traits;
@@ -376,7 +375,7 @@ mod traits;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Default number of elements above which [`PhysicalData::apply()`] switches
+/// Default number of elements above which [`PhysicalData::apply()`](crate::physics::PhysicalData::apply) switches
 /// to parallel iteration.
 ///
 /// The crossover is set at 1 000 elements.  Below that point the overhead of

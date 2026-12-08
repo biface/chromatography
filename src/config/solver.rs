@@ -13,7 +13,7 @@
 //! ```
 //!
 //! The file is deserialised directly into
-//! [`SolverConfiguration`](crate::solver::SolverConfiguration) via serde.
+//! [`SolverConfiguration`] via serde.
 //! The `type` field is mapped to
 //! [`SolverType::TimeEvolution`](crate::solver::SolverType::TimeEvolution).
 //!
