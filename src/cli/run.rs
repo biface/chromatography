@@ -1,16 +1,19 @@
 //! `run` command — orchestrates the full simulation pipeline.
 //!
-//! - [`RunHandler`]: loads model → scenario → solver, dispatches to the
-//!   correct [`Solver`], and writes requested outputs (CSV, plot, JSON).
+//! - [`RunHandler`](crate::cli::run::RunHandler): loads model → scenario →
+//!   solver, dispatches to the correct [`Solver`](crate::solver::Solver),
+//!   and writes requested outputs (CSV, plot, JSON).
 //! - `resolve_species_names`: detects the model type from the config file
 //!   before `Box<dyn PhysicalModel>` erases it.
 //! - `resolve_export_map`: deserialises the model into a concrete type to
-//!   call [`Exportable::to_map`](crate::physics::Exportable) for JSON export.
+//!   call [`Exportable::to_map`](crate::physics::Exportable::to_map) for JSON export.
 //!
 //! `resolve_source`/`resolve_new_outputs` and the private model-file
 //! helpers (`read_model_file`/`peek_root_key`/`deserialise_inner`) are used
-//! exclusively by [`RunHandler::execute`] and stay private to this module —
-//! see [`crate::cli::support`] for the helpers shared with other commands.
+//! exclusively by `RunHandler`'s
+//! [`execute`](dynamic_cli::CommandHandler::execute) and stay private to
+//! this module — the crate-private `cli::support` module holds the helpers
+//! shared with other commands.
 
 use std::path::{Path, PathBuf};
 

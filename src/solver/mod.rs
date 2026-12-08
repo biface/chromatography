@@ -376,7 +376,7 @@ mod traits;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Default number of elements above which [`PhysicalData::apply()`] switches
+/// Default number of elements above which [`PhysicalData::apply()`](crate::physics::PhysicalData::apply) switches
 /// to parallel iteration.
 ///
 /// The crossover is set at 1 000 elements.  Below that point the overhead of

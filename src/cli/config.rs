@@ -3,7 +3,7 @@
 //!
 //! Every `--model`/`--solver`/`--scenario` occurrence is repeatable
 //! (DD-016, [#53](https://github.com/biface/chromatography/issues/53)) and
-//! merges into [`ChromContext`]'s pending-configuration slots (see
+//! merges into [`ChromContext`](crate::cli::context::ChromContext)'s pending-configuration slots (see
 //! [`crate::cli::builders`]) — nothing here is validated against the real
 //! model/solver/scenario types; that happens only at `save`/`run`.
 //!

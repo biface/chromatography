@@ -8,14 +8,18 @@
 //!
 //! One file per command handler, plus two shared-concern modules:
 //!
-//! - [`context`]: [`ChromContext`](context::ChromContext) — the execution
+//! - [`context`](crate::cli::context):
+//!   [`ChromContext`](crate::cli::context::ChromContext) — the execution
 //!   context every handler downcasts to, including the three
 //!   pending-configuration builder slots (DD-016).
-//! - [`support`]: helpers used by more than one handler
+//! - `support` (crate-private): helpers used by more than one handler
 //!   (`to_cli_err`/`resolve_source_optional`/`path_to_str`).
-//! - [`builders`]: the pending-configuration builder *types* themselves
-//!   (`ModelBuilder`, `SolverBuilder`, `ScenarioBuilder`, ...).
-//! - [`run`], [`check`], [`config`], [`save`]: one command each.
+//! - [`builders`](crate::cli::builders): the pending-configuration builder
+//!   *types* themselves (`ModelBuilder`, `SolverBuilder`, `ScenarioBuilder`,
+//!   ...).
+//! - [`run`](crate::cli::run), [`check`](crate::cli::check),
+//!   [`config`](crate::cli::config), [`save`](crate::cli::save): one command
+//!   each.
 //!
 //! # Entry point
 //!
@@ -84,7 +88,7 @@
 //! state built by one or more `config` calls only needs to survive until
 //! the matching `save` call later in the same chain.
 
-/// Execution context shared by every command handler — see [`ChromContext`](context::ChromContext).
+/// Execution context shared by every command handler — see [`ChromContext`](crate::cli::context::ChromContext).
 pub mod context;
 
 /// Helpers shared by more than one command handler — see the module docs.

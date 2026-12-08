@@ -285,7 +285,7 @@ impl SpeciesParams {
 #[derive(Debug, Serialize, Deserialize)]
 #[allow(dead_code)]
 pub struct LangmuirMulti {
-    /// Chemical species (at least 1, extensible via \[`add_species`\](Self::add_species))
+    /// Chemical species (at least 1, extensible via [`add_species`](Self::add_species))
     species: Vec<SpeciesParams>,
 
     /// Number of spatial discretisation points $N_z$
@@ -300,7 +300,10 @@ pub struct LangmuirMulti {
     /// Column length $L$ **\[m\]**
     column_length: f64,
 
-    /// Spatial step $\Delta z = L / (N_z - 1)$ **\[m\]** — precomputed
+    /// Cell width $\Delta z = L / N_z$ **\[m\]** — precomputed
+    ///
+    /// Finite volume convention, as in `LangmuirSingle`: $N_z$ cells of
+    /// equal width, boundaries at $0, \Delta z, 2\Delta z, \ldots, L$.
     dz: f64,
 
     /// Phase ratio $F_e = (1-\varepsilon)/\varepsilon$ **\[dimensionless\]** — precomputed

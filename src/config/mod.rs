@@ -7,7 +7,8 @@
 //! |---|---|---|
 //! | [`load_model`](crate::config::model::load_model) | `model.yml` | `Box<dyn PhysicalModel>` |
 //! | [`load_scenario`](crate::config::scenario::load_scenario) | `scenario.yml` | `DomainBoundaries` |
-//! | [`load_solver`](crate::config::solver::load_solver) | `solver.yml` | `SolverConfiguration` |//!
+//! | [`load_solver`](crate::config::solver::load_solver) | `solver.yml` | `SolverConfiguration` |
+//!
 //! # Supported formats
 //!
 //! Both JSON and YAML are accepted. The format is inferred from the file
