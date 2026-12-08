@@ -212,6 +212,9 @@ jobs:
           key: ${{ runner.os }}-doc-check-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-doc-check-
 
+      - name: Toolchain version
+        run: rustc --version && rustdoc --version && cargo --version
+
       - name: cargo doc — public items (docs.rs)
         run: cargo doc --no-deps
 

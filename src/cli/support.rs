@@ -1,19 +1,16 @@
 //! Helpers shared by more than one `chrom-rs` command handler.
 //!
-//! - [`to_cli_err`](crate::cli::support::to_cli_err): the single conversion
-//!   point from `anyhow::Error` (or any displayable error) into the
-//!   [`DynamicCliError`](dynamic_cli::DynamicCliError) every
+//! - [`to_cli_err`]: the single conversion point from `anyhow::Error` (or
+//!   any displayable error) into the [`DynamicCliError`] every
 //!   `CommandHandler::execute` must return.
-//! - [`resolve_source_optional`](crate::cli::support::resolve_source_optional):
-//!   reads an optional `--source <role> file=...` occurrence — used by
-//!   `check`, where every role is optional.
-//! - [`path_to_str`](crate::cli::support::path_to_str): converts a
-//!   [`Path`](std::path::Path) to `&str`, rejecting non-UTF-8 paths with a
-//!   clear error instead of panicking or silently lossy-ing.
+//! - [`resolve_source_optional`]: reads an optional `--source <role>
+//!   file=...` occurrence — used by `check`, where every role is optional.
+//! - [`path_to_str`]: converts a [`Path`] to `&str`, rejecting non-UTF-8
+//!   paths with a clear error instead of panicking or silently lossy-ing.
 //!
 //! `run`'s own `resolve_source` (the *required*-source variant, with the
 //! legacy-scalar fallback) and `resolve_new_outputs` stay in
-//! [`crate::cli::run`] — nothing outside that module uses them.
+//! [`run`](super::run) — nothing outside that module uses them.
 
 use std::path::Path;
 

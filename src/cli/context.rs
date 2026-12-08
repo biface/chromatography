@@ -1,10 +1,8 @@
 //! Execution context shared across all `chrom-rs` command handlers.
 //!
-//! - [`ChromContext`](crate::cli::context::ChromContext): the `project_dir`
-//!   invariant plus the three pending-configuration builder slots used by
-//!   `config`/`build` (DD-016).
-//! - [`ContextError`](crate::cli::context::ContextError): errors from
-//!   [`ChromContext::set_project_dir`](crate::cli::context::ChromContext::set_project_dir).
+//! - [`ChromContext`]: the `project_dir` invariant plus the three
+//!   pending-configuration builder slots used by `config`/`build` (DD-016).
+//! - [`ContextError`]: errors from [`ChromContext::set_project_dir`].
 //!
 //! # Path invariants
 //!
@@ -14,7 +12,7 @@
 //! - The directory is writable by the current process (output files land here).
 //!
 //! These invariants are enforced exclusively by
-//! [`ChromContext::set_project_dir`](crate::cli::context::ChromContext::set_project_dir).
+//! [`ChromContext::set_project_dir`].
 
 use std::io;
 use std::path::{Component, Path, PathBuf};

@@ -31,11 +31,8 @@ use std::fmt;
 use std::fs;
 use std::path::Path;
 
-/// Loader for `model.yml` — returns a boxed [`PhysicalModel`](crate::physics::PhysicalModel).
 pub mod model;
-/// Loader for `scenario.yml` — applies injections and returns [`DomainBoundaries`](crate::solver::DomainBoundaries).
 pub mod scenario;
-/// Loader for `solver.yml` — returns a [`SolverConfiguration`](crate::solver::SolverConfiguration).
 pub mod solver;
 
 // ============================================================================

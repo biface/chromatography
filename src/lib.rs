@@ -71,61 +71,18 @@
 //! | [`cli`] | Command-line interface built on `dynamic-cli` |
 //! | [`prelude`] | Convenience re-exports for the most common types |
 
-/// Physical domain model — equipment description layer.
-///
-/// Provides validated, model-agnostic types for the physical equipment:
-/// [`domain::Column`], [`domain::MobilePhase`], [`domain::Sample`], and
-/// [`domain::Detector`]. These types serve as a construction facade for all
-/// physical models ([`models::LangmuirSingle`], [`models::LangmuirMulti`], …)
-/// via their `from_domain` constructors.
-///
-/// See [DD-011](https://github.com/biface/chromatography/issues/16) for the
-/// design rationale.
 pub mod domain;
 
-/// Physical model traits, state containers, and data types.
-///
-/// Defines the extension points that all physical models must implement,
-/// as well as the typed containers ([`physics::PhysicalState`],
-/// [`physics::PhysicalData`]) used to exchange state between models and
-/// solvers.
 pub mod physics;
 
-/// Concrete chromatography models.
-///
-/// Contains [`models::LangmuirSingle`] for single-species simulations and
-/// [`models::LangmuirMulti`] for competitive multi-species adsorption, along
-/// with the [`models::TemporalInjection`] type that defines inlet boundary
-/// conditions as a function of time.
 pub mod models;
 
-/// Numerical solvers and simulation infrastructure.
-///
-/// Provides [`solver::Solver`] implementations (Forward Euler, RK4), the
-/// [`solver::Scenario`] type that binds a model to its boundary conditions,
-/// [`solver::SolverConfiguration`] for numerical parameters, and
-/// [`solver::SimulationResult`] which holds the computed trajectory.
 pub mod solver;
 
-/// Result visualisation and data export.
-///
-/// Sub-modules cover CSV export, JSON export, and chromatogram plots via
-/// `plotters`. See [`output::export`] and [`output::visualization`].
 pub mod output;
 
-/// Configuration file loaders for the three-file layout.
-///
-/// Each loader reads one YAML or JSON file and returns the corresponding
-/// domain object: [`config::model::load_model`] → `Box<dyn PhysicalModel>`,
-/// [`config::scenario::load_scenario`] → [`solver::DomainBoundaries`],
-/// [`config::solver::load_solver`] → [`solver::SolverConfiguration`].
 pub mod config;
 
-/// Command-line interface.
-///
-/// Entry point is [`cli::build_app`], which assembles the `dynamic-cli`
-/// application from the embedded `commands.yml` declaration and wires
-/// [`cli::run::RunHandler`] to the simulation pipeline.
 pub mod cli;
 
 /// Convenient re-exports for the most commonly used types.

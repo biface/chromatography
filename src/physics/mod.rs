@@ -1,4 +1,4 @@
-//! Physical models
+//! Physical model traits, state containers, and data types.
 //!
 //! This module provides traits and implementations for physical models.
 //! A physical model encapsulates the physics equations of a system
@@ -94,11 +94,8 @@
 //! - **Langmuir 1D**: 1D chromatography with modified Langmuir isotherm
 
 // module declaration
-/// Typed compute context: [`ComputeContext`], [`ContextVariable`], [`ContextValue`].
 pub mod context;
-/// Core data types: [`PhysicalData`], [`PhysicalState`], and [`PhysicalQuantity`].
 pub mod data;
-/// Core traits: [`PhysicalModel`] and [`Exportable`].
 pub mod traits;
 
 // re-export commonly used types for convenience
