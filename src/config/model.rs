@@ -2,7 +2,8 @@
 //!
 //! `model.yml` describes the physical column and its parameters.
 //! The injection profile is intentionally absent (or set to `None`) here —
-//! it is supplied by `scenario.yml` and applied by [`scenario::load_scenario`].
+//! it is supplied by `scenario.yml` and applied by
+//! [`load_scenario`](crate::config::scenario::load_scenario).
 //!
 //! # File format
 //!
@@ -10,46 +11,33 @@
 //! root key. Supported formats: `.yml` / `.yaml` (serde_yaml) and `.json`
 //! (serde_json). The extension determines the parser.
 //!
+//! The file holds the model's fields as they are serialised, including the
+//! derived `dz`, `fe` and `ue` (and `stationary_fraction` for
+//! `LangmuirMulti`). `load_model` reads them as written and does not
+//! recompute them from the column and mobile-phase inputs.
+//!
+//! The two examples below are the files shipped in `examples/config/`,
+//! included as they are; a unit test loads both.
+//!
 //! ## `LangmuirSingle` example
 //!
+//! `examples/config/tfa/model.yml`:
+//!
 //! ```yaml
-//! LangmuirSingle:
-//!   lambda: 1.2
-//!   langmuir_k: 0.4
-//!   port_number: 2.0
-//!   porosity: 0.4
-//!   velocity: 0.001
-//!   column_length: 0.25
-//!   nz: 100
-//!   injection:
-//!     type: None
+#![doc = include_str!("../../examples/config/tfa/model.yml")]
 //! ```
 //!
 //! ## `LangmuirMulti` example
 //!
+//! `examples/config/ascorbic_erythorbic/model.yml`:
+//!
 //! ```yaml
-//! LangmuirMulti:
-//!   species:
-//!     - name: Ascorbic
-//!       lambda: 1.0
-//!       langmuir_k: 1.1
-//!       port_number: 2
-//!       injection:
-//!         type: None
-//!     - name: Erythorbic
-//!       lambda: 1.0
-//!       langmuir_k: 1.7
-//!       port_number: 2
-//!       injection:
-//!         type: None
-//!   n_points: 100
-//!   porosity: 0.4
-//!   velocity: 0.001
-//!   column_length: 0.25
+#![doc = include_str!("../../examples/config/ascorbic_erythorbic/model.yml")]
 //! ```
 //!
 //! The `injection: type: None` placeholder is replaced by
-//! [`scenario::load_scenario`] after the model is loaded.
+//! [`load_scenario`](crate::config::scenario::load_scenario) after the
+//! model is loaded.
 
 use crate::config::ConfigError;
 use crate::physics::PhysicalModel;
@@ -60,7 +48,7 @@ use crate::physics::PhysicalModel;
 /// registered type name (e.g. `LangmuirSingle`, `LangmuirMulti`).
 ///
 /// The returned model has its injection profile set to `None` by convention.
-/// Call [`scenario::load_scenario`](super::scenario::load_scenario) to apply
+/// Call [`load_scenario`](crate::config::scenario::load_scenario) to apply
 /// the injection defined in `scenario.yml`.
 ///
 /// # Errors
@@ -191,6 +179,35 @@ LangmuirMulti:
         let model = load_model(f.path().to_str().unwrap())
             .expect("load_model must succeed for LangmuirSingle JSON");
 
+        assert_eq!(model.points(), 100);
+    }
+
+    // ── Module-doc examples (#83) ─────────────────────────────────────────────
+
+    /// Path of a file under `examples/config/`, as included in the module doc.
+    fn example_model(dir: &str) -> String {
+        format!(
+            "{}/examples/config/{dir}/model.yml",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    }
+
+    #[test]
+    fn test_module_doc_single_example_loads() {
+        let model = load_model(&example_model("tfa"))
+            .expect("the LangmuirSingle example shown in the module doc must load");
+        assert_eq!(
+            model.name(),
+            "Langmuir single specie with temporal injection"
+        );
+        assert_eq!(model.points(), 100);
+    }
+
+    #[test]
+    fn test_module_doc_multi_example_loads() {
+        let model = load_model(&example_model("ascorbic_erythorbic"))
+            .expect("the LangmuirMulti example shown in the module doc must load");
+        assert_eq!(model.name(), "Langmuir Multi-Species");
         assert_eq!(model.points(), 100);
     }
 
