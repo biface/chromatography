@@ -29,7 +29,7 @@ La version anglaise de ce README est disponible : [README.md](README.md).
 
 ```toml
 [dependencies]
-chrom-rs = "0.6"
+chrom-rs = "0.7"
 ```
 
 Version minimale de Rust prise en charge (MSRV) : **1.88**, vérifiée en CI. Son relèvement est traité comme une rupture de compatibilité (DQ-017).

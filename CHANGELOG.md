@@ -9,6 +9,10 @@ Versioning: [SemVer](https://semver.org/)
 
 ## [Unreleased]
 
+---
+
+## [0.7.0] — 2026-12-09
+
 ### Breaking changes
 - `config --model single` takes the domain inputs `porosity` and `velocity`; `dz`, `fe` and `ue` are removed. `config --model multi` drops `dz`, `fe`, `ue` and `stationary-fraction`, and keeps `n-points`, `porosity`, `velocity` and `column-length`. `--model species` is unchanged. A script that still passes a removed key fails at parse time with `dynamic-cli`'s unknown-parameter error, which lists the valid keys. Migration: replace `fe=... ue=...` with the `porosity` and `velocity` they came from (`fe = (1 − ε)/ε`, `ue = u/ε`) and drop `dz`, which follows from `column-length` and `n-points`. The `model.yml` format does not change ([#81](https://github.com/biface/chromatography/issues/81)).
 - `cli::builders`: `SingleModelBuilder` loses its `dz`, `fe` and `ue` fields and gains `porosity` and `velocity`; `MultiModelBuilder` loses `dz`, `fe`, `ue` and `stationary_fraction`. Both now carry the model's domain inputs only ([#81](https://github.com/biface/chromatography/issues/81)).
@@ -30,6 +34,7 @@ Versioning: [SemVer](https://semver.org/)
 - rustdoc of `LangmuirMulti`: the `dz` field gave $L/(N_z - 1)$ while the constructor computes $L/N_z$; it now states the finite-volume convention already documented on `LangmuirSingle`. The `species` field's link to `add_species` rendered as literal brackets. In `config/mod.rs`, a stray `//!` closed the loader table and swallowed the blank line before the next heading ([#83](https://github.com/biface/chromatography/issues/83)).
 - `README.md`/`README.fr.md`, `src/cli/mod.rs`, `src/main.rs`: `config --model` usage updated for the domain inputs ([#81](https://github.com/biface/chromatography/issues/81)).
 - `Cargo.toml`: version `0.6.0` → `0.7.0`, so that `cargo-semver-checks` measures the breaking changes of this cycle against a minor bump.
+- `README.md`/`README.fr.md`: installation snippet `chrom-rs = "0.6"` → `"0.7"`.
 - `Cargo.lock` is now tracked: it was ignored by `.gitignore`. The `msrv` job runs with `--locked`, CI cache keys now hash a real lockfile, and release binaries build from pinned versions ([#80](https://github.com/biface/chromatography/issues/80)).
 - `README.md`/`README.fr.md`: MSRV stated in the Installation section ([#80](https://github.com/biface/chromatography/issues/80)).
 - `.github/ISSUE_TEMPLATE/`: the generic `decision.yml` form is replaced by one form per decision category — `decision-architecture.yml` (`[DA-NNN]`), `decision-design.yml` (`[DD-NNN]`), `decision-technical.yml` (`[DT-NNN]`) and `decision-quality.yml` (`[DQ-NNN]`). The category comes from the form, the identifier lives in the title only (the `DD Identifier` field is gone), and a `Summary` field is added. `Target version` accepts `None (exit criterion, no fixed milestone)` for 1.0.0 exit criteria (DQ-017, [#78](https://github.com/biface/chromatography/issues/78)). Priority, effort and ecosystem options match the repository labels; `build` joins the scopes. No FEM-invariant field: it only concerns decisions touching oxiflow, as already settled by #22 and #23 ([#79](https://github.com/biface/chromatography/issues/79)).
