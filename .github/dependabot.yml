@@ -1,0 +1,30 @@
+# =============================================================================
+# Dependabot — GitHub Actions versions only
+# =============================================================================
+# Opens one grouped pull request per week against master when an action used
+# in .github/workflows/ has a newer release. Cargo dependencies are not
+# watched here: RustSec advisories are caught by audit.yml, and lockfile
+# updates stay manual to keep the MSRV under control.
+# =============================================================================
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Paris"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    labels:
+      - "type: ci"
+      - "scope: ci"
+      - "ecosystem: pipeline"
+    assignees:
+      - "biface"

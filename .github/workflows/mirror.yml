@@ -9,6 +9,10 @@ on:
 jobs:
   mirror:
     name: Push mirror
+    # Dependabot-triggered runs get no repository secrets, so the push would
+    # fail on every dependabot/* branch. Its branches are transient; the merge
+    # into master, pushed by a maintainer, is mirrored as usual.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

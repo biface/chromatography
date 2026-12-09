@@ -47,7 +47,6 @@ strip = false
 [dependencies]
 dynamic-cli = "0.9.0"
 nalgebra = { version = "0.34.2", features = ["serde-serialize"] }
-num = "0.4.3"
 serde = { version = "1.0.228", features = ["derive"] }
 typetag = "0.2"
 log = "0.4.29"
@@ -69,7 +68,6 @@ ndarray = { version = "0.17.2", features = ["serde"] }
 
 [dev-dependencies]
 approx = "0.5.1"
-cargo-llvm-cov = "0.8.5"
 criterion = { version = "0.8", features = ["html_reports", "plotters"] }
 tempfile = "3.25.0"
 rand = "0.10"
