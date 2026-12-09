@@ -1,0 +1,44 @@
+# =============================================================================
+# Audit — RustSec advisories against the committed Cargo.lock
+# =============================================================================
+# On every push and pull request, plus once a week: an advisory published
+# between two commits still surfaces, even when nothing changes in the
+# repository. Lockfile updates stay manual (`cargo update -p <crate>
+# --precise <version>`, checked by the `msrv` job of ci.yml); Dependabot only
+# watches GitHub Actions versions. No toolchain is needed: cargo-audit reads
+# Cargo.lock only.
+# =============================================================================
+
+name: Audit
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["staging/**", "master"]
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays, 06:00 UTC, on master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Security audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # No ignored advisory: any RustSec vulnerability against Cargo.lock fails
+      # the check. Unmaintained, unsound and yanked crates are reported as
+      # warnings only (cargo-audit defaults). Add an `--ignore` only with a
+      # tracking issue.
+      - name: cargo audit
+        run: cargo-audit audit
