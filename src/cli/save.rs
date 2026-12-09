@@ -6,18 +6,24 @@
 //! (DD-016, [#53](https://github.com/biface/chromatography/issues/53),
 //! [#72](https://github.com/biface/chromatography/issues/72)).
 //!
-//! `LangmuirSingle`/`LangmuirMulti`/`SpeciesParams`'s own fields are
-//! private, and their public constructors take raw physical inputs
-//! (`porosity`, `velocity`) rather than the already-precomputed
-//! `dz`/`fe`/`ue` a pending model carries — so this module builds the YAML
-//! directly as a [`serde_yaml::Value`] tree instead of instantiating the
-//! real structs, matching field names and the `LangmuirSingle:`/
-//! `LangmuirMulti:` typetag root key by hand.
-//!
 //! Every target validates its own required fields before writing anything:
 //! a missing field is an explicit, named error, never a YAML file with a
 //! `null` in place of a value `load_model`/`load_solver` would then reject
 //! with a much less helpful message.
+//!
+//! # Model targets
+//!
+//! A pending model carries domain inputs (`porosity`, `velocity`,
+//! `column_length`, `n_points`, since
+//! [#81](https://github.com/biface/chromatography/issues/81)). `save`
+//! validates them through [`crate::domain::Column::new`] and
+//! [`crate::domain::MobilePhase::new`], builds the model with
+//! [`crate::models::LangmuirSingle::from_domain`] or
+//! [`crate::models::LangmuirMulti::from_domain`], and writes it through
+//! the model's derived `Serialize`, under its typetag root key
+//! ([#82](https://github.com/biface/chromatography/issues/82)). The
+//! constructors derive `dz`/`fe`/`ue` (and `stationary_fraction`), so the
+//! writer and [`crate::config::model::load_model`] share one field list.
 
 use std::path::PathBuf;
 
@@ -32,6 +38,9 @@ use super::builders::{
 };
 use super::context::ChromContext;
 use super::support::{path_to_str, to_cli_err};
+use crate::domain::{Column, ColumnError, MobilePhase};
+use crate::models::{LangmuirMulti, LangmuirSingle, SpeciesParams, TemporalInjection};
+use crate::physics::PhysicalModel;
 
 /// `save` command handler.
 pub struct SaveHandler;
@@ -148,65 +157,98 @@ fn require<T>(value: Option<T>, field: &str, target: &str) -> anyhow::Result<T> 
     value.ok_or_else(|| anyhow!("cannot save '{target}': required field '{field}' is not set"))
 }
 
-/// `{ type: None }` — the placeholder every `model.yml` injection field
-/// carries; real injections are supplied by `scenario.yml` and applied by
-/// `scenario::load_scenario` after the model loads, never by `model.yml`
-/// itself.
-fn none_injection() -> Value {
-    let mut m = Mapping::new();
-    m.insert("type".into(), "None".into());
-    Value::Mapping(m)
+/// Checks that the four domain inputs of a pending model are set and
+/// physically valid, and returns them as the [`Column`] and
+/// [`MobilePhase`] the Langmuir constructors are built from.
+///
+/// A missing input is reported by [`require`]; an invalid one names the
+/// `config` option to fix (`porosity`, `velocity`, `column-length`,
+/// `n-points`). Nothing is written in either case.
+fn domain_inputs(
+    porosity: Option<f64>,
+    velocity: Option<f64>,
+    column_length: Option<f64>,
+    n_points: Option<usize>,
+    target: &str,
+) -> anyhow::Result<(Column, MobilePhase)> {
+    let porosity = require(porosity, "porosity", target)?;
+    let velocity = require(velocity, "velocity", target)?;
+    let column_length = require(column_length, "column-length", target)?;
+    let n_points = require(n_points, "n-points", target)?;
+
+    let column = Column::new(column_length, n_points, porosity, None).map_err(|e| {
+        let field = match e {
+            ColumnError::InvalidLength(_) => "column-length",
+            ColumnError::InvalidPoints(_) => "n-points",
+            ColumnError::InvalidPorosity(_) => "porosity",
+            // Not reachable: no diameter is passed above.
+            ColumnError::InvalidDiameter(_) => "diameter",
+        };
+        anyhow!("cannot save '{target}': invalid '{field}' ({e})")
+    })?;
+    let mobile_phase = MobilePhase::new(velocity, None)
+        .map_err(|e| anyhow!("cannot save '{target}': invalid 'velocity' ({e})"))?;
+
+    Ok((column, mobile_phase))
+}
+
+/// Serialises a model to `model.yml`'s shape: the derived `Serialize`,
+/// under the typetag root key (`LangmuirSingle:` / `LangmuirMulti:`) that
+/// [`crate::config::model::load_model`] reads back.
+fn serialise_model(model: &dyn PhysicalModel, target: &str) -> anyhow::Result<String> {
+    serde_yaml::to_string(model).map_err(|e| anyhow!("failed to serialise {target}: {e}"))
 }
 
 /// Builds `model.yml`'s `LangmuirSingle:`-rooted shape from a
-/// [`SingleModelBuilder`]. All eight fields are required — see the module
-/// doc comment for why this doesn't go through `LangmuirSingle` itself.
+/// [`SingleModelBuilder`]. All seven inputs are required. The model is
+/// built through [`LangmuirSingle::from_domain`], which cannot panic here:
+/// [`domain_inputs`] has already checked, through [`Column::new`], the
+/// three conditions `LangmuirSingle::new` asserts.
 fn build_model_single(single: &SingleModelBuilder) -> anyhow::Result<String> {
     const TARGET: &str = "model-single";
     let lambda = require(single.lambda, "lambda", TARGET)?;
     let langmuir_k = require(single.langmuir_k, "langmuir-k", TARGET)?;
     let port_number = require(single.port_number, "port-number", TARGET)?;
-    let column_length = require(single.column_length, "column-length", TARGET)?;
-    let n_points = require(single.n_points, "n-points", TARGET)?;
-    let dz = require(single.dz, "dz", TARGET)?;
-    let fe = require(single.fe, "fe", TARGET)?;
-    let ue = require(single.ue, "ue", TARGET)?;
+    let (column, mobile_phase) = domain_inputs(
+        single.porosity,
+        single.velocity,
+        single.column_length,
+        single.n_points,
+        TARGET,
+    )?;
 
-    let mut fields = Mapping::new();
-    fields.insert("lambda".into(), lambda.into());
-    fields.insert("langmuir_k".into(), langmuir_k.into());
-    fields.insert("port_number".into(), port_number.into());
-    fields.insert("column_length".into(), column_length.into());
-    fields.insert("n_points".into(), n_points.into());
-    fields.insert("dz".into(), dz.into());
-    fields.insert("fe".into(), fe.into());
-    fields.insert("ue".into(), ue.into());
-    fields.insert("injection".into(), none_injection());
-
-    let mut root = Mapping::new();
-    root.insert("LangmuirSingle".into(), Value::Mapping(fields));
-
-    serde_yaml::to_string(&Value::Mapping(root))
-        .map_err(|e| anyhow!("failed to serialise {TARGET}: {e}"))
+    // The injection stays `None` in model.yml: scenario.yml supplies it.
+    let model = LangmuirSingle::from_domain(
+        &column,
+        &mobile_phase,
+        lambda,
+        langmuir_k,
+        port_number,
+        TemporalInjection::None,
+    );
+    serialise_model(&model, TARGET)
 }
 
 /// Builds `model.yml`'s `LangmuirMulti:`-rooted shape from a
-/// [`MultiModelBuilder`]. All eight scalar fields are required, at least
+/// [`MultiModelBuilder`]. All four scalar inputs are required, at least
 /// one species is required, and every species must itself have all four
 /// fields set — a species missing `name` should be unreachable in practice
 /// (`commands.yml` marks it `required: true`), but is still checked here
-/// defensively rather than assumed.
+/// defensively rather than assumed. The model is built through
+/// [`LangmuirMulti::from_domain`], whose checks (species parameters,
+/// duplicate names) are reported as `cannot save 'model-multi': ...`.
 fn build_model_multi(multi: &MultiModelBuilder) -> anyhow::Result<String> {
     const TARGET: &str = "model-multi";
-    let n_points = require(multi.n_points, "n-points", TARGET)?;
-    let porosity = require(multi.porosity, "porosity", TARGET)?;
-    let velocity = require(multi.velocity, "velocity", TARGET)?;
-    let column_length = require(multi.column_length, "column-length", TARGET)?;
-    let dz = require(multi.dz, "dz", TARGET)?;
-    let fe = require(multi.fe, "fe", TARGET)?;
-    let ue = require(multi.ue, "ue", TARGET)?;
-    let stationary_fraction = require(multi.stationary_fraction, "stationary-fraction", TARGET)?;
+    let (column, mobile_phase) = domain_inputs(
+        multi.porosity,
+        multi.velocity,
+        multi.column_length,
+        multi.n_points,
+        TARGET,
+    )?;
 
+    // Checked here rather than left to LangmuirMulti::new, so the message
+    // can point at the command that adds a species.
     if multi.species.is_empty() {
         return Err(anyhow!(
             "cannot save '{TARGET}': at least one species is required \
@@ -214,40 +256,28 @@ fn build_model_multi(multi: &MultiModelBuilder) -> anyhow::Result<String> {
         ));
     }
 
-    let mut species_seq = Vec::with_capacity(multi.species.len());
-    for (index, species) in multi.species.iter().enumerate() {
+    let mut species = Vec::with_capacity(multi.species.len());
+    for (index, builder) in multi.species.iter().enumerate() {
         let unnamed_context = format!("{TARGET} (species #{index})");
-        let name = require(species.name.clone(), "name", &unnamed_context)?;
+        let name = require(builder.name.clone(), "name", &unnamed_context)?;
         let named_context = format!("{TARGET} species '{name}'");
-        let lambda = require(species.lambda, "lambda", &named_context)?;
-        let langmuir_k = require(species.langmuir_k, "langmuir-k", &named_context)?;
-        let port_number = require(species.port_number, "port-number", &named_context)?;
+        let lambda = require(builder.lambda, "lambda", &named_context)?;
+        let langmuir_k = require(builder.langmuir_k, "langmuir-k", &named_context)?;
+        let port_number = require(builder.port_number, "port-number", &named_context)?;
 
-        let mut sp = Mapping::new();
-        sp.insert("name".into(), name.into());
-        sp.insert("lambda".into(), lambda.into());
-        sp.insert("langmuir_k".into(), langmuir_k.into());
-        sp.insert("port_number".into(), port_number.into());
-        sp.insert("injection".into(), none_injection());
-        species_seq.push(Value::Mapping(sp));
+        // The injection stays `None` in model.yml: scenario.yml supplies it.
+        species.push(SpeciesParams::new(
+            name,
+            lambda,
+            langmuir_k,
+            port_number,
+            TemporalInjection::None,
+        ));
     }
 
-    let mut fields = Mapping::new();
-    fields.insert("species".into(), Value::Sequence(species_seq));
-    fields.insert("n_points".into(), n_points.into());
-    fields.insert("porosity".into(), porosity.into());
-    fields.insert("velocity".into(), velocity.into());
-    fields.insert("column_length".into(), column_length.into());
-    fields.insert("dz".into(), dz.into());
-    fields.insert("fe".into(), fe.into());
-    fields.insert("ue".into(), ue.into());
-    fields.insert("stationary_fraction".into(), stationary_fraction.into());
-
-    let mut root = Mapping::new();
-    root.insert("LangmuirMulti".into(), Value::Mapping(fields));
-
-    serde_yaml::to_string(&Value::Mapping(root))
-        .map_err(|e| anyhow!("failed to serialise {TARGET}: {e}"))
+    let model = LangmuirMulti::from_domain(&column, &mobile_phase, species)
+        .map_err(|e| anyhow!("cannot save '{TARGET}': {e}"))?;
+    serialise_model(&model, TARGET)
 }
 
 /// Builds `solver.yml`'s flat (no root wrapper key) shape from a
@@ -416,11 +446,10 @@ mod tests {
                         ("lambda", "1.2"),
                         ("langmuir-k", "0.4"),
                         ("port-number", "2.0"),
+                        ("porosity", "0.4"),
+                        ("velocity", "0.001"),
                         ("column-length", "0.25"),
                         ("n-points", "100"),
-                        ("dz", "0.0025"),
-                        ("fe", "1.5"),
-                        ("ue", "0.0025"),
                     ],
                 )]),
             )
@@ -458,10 +487,6 @@ mod tests {
                             ("porosity", "0.4"),
                             ("velocity", "0.001"),
                             ("column-length", "0.25"),
-                            ("dz", "0.005"),
-                            ("fe", "1.5"),
-                            ("ue", "0.0025"),
-                            ("stationary-fraction", "0.6"),
                         ],
                     ),
                     model_occurrence(
@@ -517,6 +542,168 @@ mod tests {
         assert!(solver_config.config.step.is_none());
     }
 
+    // ── #81: derived values come from the domain inputs ────────────────
+
+    /// Reads back the saved file as a YAML tree, under its typetag root key.
+    fn saved_fields(dir: &std::path::Path, root: &str) -> serde_yaml::Value {
+        let content = std::fs::read_to_string(dir.join("model.yml")).unwrap();
+        let value: serde_yaml::Value = serde_yaml::from_str(&content).unwrap();
+        value[root].clone()
+    }
+
+    #[test]
+    fn test_model_single_derived_values_match_the_constructor_formulas() {
+        let dir = temp_project_dir();
+        let mut ctx = ChromContext::new();
+        ctx.merge_model_single(SingleModelBuilder {
+            lambda: Some(1.2),
+            langmuir_k: Some(0.4),
+            port_number: Some(2.0),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            n_points: Some(100),
+        });
+
+        SaveHandler
+            .execute(
+                &mut ctx,
+                &save_args(dir.path(), "model-single", "model.yml"),
+            )
+            .expect("save must succeed");
+
+        // Exact equality on purpose: same expressions, same order of
+        // operations as LangmuirSingle::new.
+        let fields = saved_fields(dir.path(), "LangmuirSingle");
+        assert_eq!(fields["dz"].as_f64(), Some(0.25 / 100.0));
+        assert_eq!(fields["fe"].as_f64(), Some((1.0 - 0.4) / 0.4));
+        assert_eq!(fields["ue"].as_f64(), Some(0.001 / 0.4));
+        assert!(fields.get("porosity").is_none());
+        assert!(fields.get("velocity").is_none());
+    }
+
+    #[test]
+    fn test_model_multi_derived_values_match_the_constructor_formulas() {
+        let dir = temp_project_dir();
+        let mut ctx = ChromContext::new();
+        ctx.merge_model_multi(MultiModelBuilder {
+            n_points: Some(50),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            species: Vec::new(),
+        });
+        ctx.add_species(SpeciesBuilder {
+            name: Some("A".to_string()),
+            lambda: Some(1.0),
+            langmuir_k: Some(0.5),
+            port_number: Some(1),
+        });
+
+        SaveHandler
+            .execute(&mut ctx, &save_args(dir.path(), "model-multi", "model.yml"))
+            .expect("save must succeed");
+
+        // Exact equality on purpose: same expressions, same order of
+        // operations as LangmuirMulti::new.
+        let fields = saved_fields(dir.path(), "LangmuirMulti");
+        assert_eq!(fields["porosity"].as_f64(), Some(0.4));
+        assert_eq!(fields["velocity"].as_f64(), Some(0.001));
+        assert_eq!(fields["dz"].as_f64(), Some(0.25 / 50.0));
+        assert_eq!(fields["fe"].as_f64(), Some((1.0 - 0.4) / 0.4));
+        assert_eq!(fields["ue"].as_f64(), Some(0.001 / 0.4));
+        assert_eq!(fields["stationary_fraction"].as_f64(), Some(1.0 - 0.4));
+    }
+
+    #[test]
+    fn test_saving_an_invalid_domain_input_names_it_and_writes_nothing() {
+        let valid = SingleModelBuilder {
+            lambda: Some(1.2),
+            langmuir_k: Some(0.4),
+            port_number: Some(2.0),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            n_points: Some(100),
+        };
+        let cases = [
+            (
+                "porosity",
+                SingleModelBuilder {
+                    porosity: Some(1.0),
+                    ..valid.clone()
+                },
+            ),
+            (
+                "velocity",
+                SingleModelBuilder {
+                    velocity: Some(0.0),
+                    ..valid.clone()
+                },
+            ),
+            (
+                "column-length",
+                SingleModelBuilder {
+                    column_length: Some(-0.25),
+                    ..valid.clone()
+                },
+            ),
+            (
+                "n-points",
+                SingleModelBuilder {
+                    n_points: Some(1),
+                    ..valid.clone()
+                },
+            ),
+        ];
+
+        for (field, builder) in cases {
+            let dir = temp_project_dir();
+            let mut ctx = ChromContext::new();
+            ctx.merge_model_single(builder);
+
+            let err = SaveHandler
+                .execute(
+                    &mut ctx,
+                    &save_args(dir.path(), "model-single", "model.yml"),
+                )
+                .expect_err("an invalid domain input must be rejected");
+            assert!(
+                err.to_string().contains(&format!("'{field}'")),
+                "error should name '{field}', got: {err}"
+            );
+            assert!(
+                !dir.path().join("model.yml").exists(),
+                "no file should be written when '{field}' is invalid"
+            );
+        }
+    }
+
+    #[test]
+    fn test_saving_model_multi_with_an_invalid_porosity_names_it() {
+        let dir = temp_project_dir();
+        let mut ctx = ChromContext::new();
+        ctx.merge_model_multi(MultiModelBuilder {
+            n_points: Some(50),
+            porosity: Some(0.0),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            species: Vec::new(),
+        });
+        ctx.add_species(SpeciesBuilder {
+            name: Some("A".to_string()),
+            lambda: Some(1.0),
+            langmuir_k: Some(0.5),
+            port_number: Some(1),
+        });
+
+        let err = SaveHandler
+            .execute(&mut ctx, &save_args(dir.path(), "model-multi", "model.yml"))
+            .expect_err("porosity = 0 must be rejected");
+        assert!(err.to_string().contains("'porosity'"));
+        assert!(!dir.path().join("model.yml").exists());
+    }
+
     // ── missing required field (acceptance criterion) ───────────────────
 
     #[test]
@@ -557,10 +744,6 @@ mod tests {
                         ("porosity", "0.4"),
                         ("velocity", "0.001"),
                         ("column-length", "0.25"),
-                        ("dz", "0.005"),
-                        ("fe", "1.5"),
-                        ("ue", "0.0025"),
-                        ("stationary-fraction", "0.6"),
                     ],
                 )]),
             )
@@ -581,10 +764,6 @@ mod tests {
             porosity: Some(0.4),
             velocity: Some(0.001),
             column_length: Some(0.25),
-            dz: Some(0.005),
-            fe: Some(1.5),
-            ue: Some(0.0025),
-            stationary_fraction: Some(0.6),
             species: Vec::new(),
         });
         ctx.add_species(SpeciesBuilder {
@@ -599,6 +778,69 @@ mod tests {
             .expect_err("must fail — species 'A' is missing langmuir-k");
         assert!(err.to_string().contains("langmuir-k"));
         assert!(err.to_string().contains('A'));
+    }
+
+    // ── #82: LangmuirMulti::new checks, reported at save time ────────────
+
+    /// A two-species pending model, each species valid unless overridden.
+    fn ctx_with_two_species(first: SpeciesBuilder, second: SpeciesBuilder) -> ChromContext {
+        let mut ctx = ChromContext::new();
+        ctx.merge_model_multi(MultiModelBuilder {
+            n_points: Some(50),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            species: Vec::new(),
+        });
+        ctx.add_species(first);
+        ctx.add_species(second);
+        ctx
+    }
+
+    fn species(name: &str, langmuir_k: f64) -> SpeciesBuilder {
+        SpeciesBuilder {
+            name: Some(name.to_string()),
+            lambda: Some(1.0),
+            langmuir_k: Some(langmuir_k),
+            port_number: Some(1),
+        }
+    }
+
+    #[test]
+    fn test_saving_model_multi_with_duplicate_species_names_is_an_explicit_error() {
+        let dir = temp_project_dir();
+        let mut ctx = ctx_with_two_species(species("A", 0.5), species("A", 2.0));
+
+        let err = SaveHandler
+            .execute(&mut ctx, &save_args(dir.path(), "model-multi", "model.yml"))
+            .expect_err("two species named 'A' must be rejected at save");
+        let message = err.to_string();
+        assert!(
+            message.contains("cannot save 'model-multi'"),
+            "got: {message}"
+        );
+        assert!(
+            message.contains("Duplicate species name 'A'"),
+            "got: {message}"
+        );
+        assert!(!dir.path().join("model.yml").exists());
+    }
+
+    #[test]
+    fn test_saving_model_multi_with_an_invalid_species_parameter_names_the_species() {
+        let dir = temp_project_dir();
+        let mut ctx = ctx_with_two_species(species("A", 0.5), species("B", 0.0));
+
+        let err = SaveHandler
+            .execute(&mut ctx, &save_args(dir.path(), "model-multi", "model.yml"))
+            .expect_err("K̃ = 0 must be rejected at save");
+        let message = err.to_string();
+        assert!(
+            message.contains("cannot save 'model-multi'"),
+            "got: {message}"
+        );
+        assert!(message.contains("'B'"), "got: {message}");
+        assert!(!dir.path().join("model.yml").exists());
     }
 
     #[test]

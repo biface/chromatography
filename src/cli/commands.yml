@@ -217,31 +217,6 @@ commands:
               arg_type: float
               required: false
               description: "Adsorption capacity N [dimensionless], must be > 0"
-            - name: column-length
-              arg_type: float
-              required: false
-              description: "Column length L [m]"
-            - name: n-points
-              arg_type: integer
-              required: false
-              description: "Number of spatial discretisation points Nz"
-            - name: dz
-              arg_type: float
-              required: false
-              description: "Cell width, L / Nz [m] — precomputed in model.yml, not derived here"
-            - name: fe
-              arg_type: float
-              required: false
-              description: "Phase ratio, (1 - porosity) / porosity [dimensionless] — precomputed in model.yml, not derived here"
-            - name: ue
-              arg_type: float
-              required: false
-              description: "Interstitial velocity, velocity / porosity [m/s] — precomputed in model.yml, not derived here"
-          multi:
-            - name: n-points
-              arg_type: integer
-              required: false
-              description: "Number of spatial discretisation points Nz, shared across all species"
             - name: porosity
               arg_type: float
               required: false
@@ -249,27 +224,32 @@ commands:
             - name: velocity
               arg_type: float
               required: false
-              description: "Superficial velocity u [m/s]"
+              description: "Superficial velocity u [m/s], must be > 0"
             - name: column-length
               arg_type: float
               required: false
-              description: "Column length L [m]"
-            - name: dz
+              description: "Column length L [m], must be > 0"
+            - name: n-points
+              arg_type: integer
+              required: false
+              description: "Number of spatial discretisation points Nz, must be >= 2"
+          multi:
+            - name: n-points
+              arg_type: integer
+              required: false
+              description: "Number of spatial discretisation points Nz, shared across all species, must be >= 2"
+            - name: porosity
               arg_type: float
               required: false
-              description: "Cell width, L / Nz [m] — precomputed in model.yml, not derived here"
-            - name: fe
+              description: "Bed porosity ε [dimensionless], in (0, 1)"
+            - name: velocity
               arg_type: float
               required: false
-              description: "Phase ratio, (1 - porosity) / porosity [dimensionless] — precomputed in model.yml, not derived here"
-            - name: ue
+              description: "Superficial velocity u [m/s], must be > 0"
+            - name: column-length
               arg_type: float
               required: false
-              description: "Interstitial velocity, velocity / porosity [m/s] — precomputed in model.yml, not derived here"
-            - name: stationary-fraction
-              arg_type: float
-              required: false
-              description: "Fraction of stationary-phase sites shared across species [dimensionless]"
+              description: "Column length L [m], must be > 0"
           species:
             - name: name
               arg_type: string

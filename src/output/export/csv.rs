@@ -457,7 +457,7 @@ fn extract_scalar_concentration(state: &crate::physics::PhysicalState) -> Result
 /// - `PhysicalData::Vector(v)` — concentrations already collapsed to a 1D vector
 ///   (e.g. ODE-only models without spatial discretisation)
 /// - `PhysicalData::Matrix(m)` — `[n_points × n_species]` spatial layout used by
-///   [`LangmuirMulti`]; the **last row** (`n_points - 1`) is the column outlet and
+///   [`LangmuirMulti`](crate::models::LangmuirMulti); the **last row** (`n_points - 1`) is the column outlet and
 ///   each column is one species
 ///
 /// # Return

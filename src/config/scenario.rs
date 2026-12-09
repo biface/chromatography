@@ -34,10 +34,10 @@
 //!
 //! This loader does **not** deserialize into an intermediate struct.
 //! It reads the YAML/JSON fields, constructs
-//! [`TemporalInjection`](crate::models::TemporalInjection) values directly,
+//! [`TemporalInjection`] values directly,
 //! and applies them to the model via the `PhysicalModel` injection setters.
 //! The result is a fully initialized
-//! [`DomainBoundaries`](crate::solver::DomainBoundaries) built from
+//! [`DomainBoundaries`] built from
 //! `initial_condition`.
 
 use crate::config::{ConfigError, Format, format_from_path};

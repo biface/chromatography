@@ -6,12 +6,12 @@
 //!
 //! # Available Models
 //!
-//! ## [`LangmuirSingle`](crate::models::LangmuirSingle) — single species
+//! ## [`LangmuirSingle`] — single species
 //!
 //! One chemical species transported through the column with a Langmuir isotherm.
 //! Use this model to study retention and peak shape for a pure compound.
 //!
-//! ## [`LangmuirMulti`](crate::models::LangmuirMulti) — multiple species with competitive adsorption
+//! ## [`LangmuirMulti`] — multiple species with competitive adsorption
 //!
 //! Two or more species competing for the same adsorption sites. The presence
 //! of one species reduces the capacity available to all others, producing the
@@ -19,7 +19,7 @@
 //!
 //! # Injection
 //!
-//! Both models use [`TemporalInjection`](crate::models::TemporalInjection) to
+//! Both models use [`TemporalInjection`] to
 //! define how concentration enters the column at the inlet ($z = 0$) as a
 //! function of time. The solver writes the current time into the `PhysicalState`
 //! metadata before each call to `compute_physics`.
@@ -28,13 +28,10 @@
 // Module Declarations
 // ================================================================================================
 
-/// Temporal injection profiles for inlet boundary conditions.
 pub mod injection;
 
-/// Multi-species Langmuir chromatography model with competitive adsorption.
 pub mod langmuir_multi;
 
-/// Single-species Langmuir chromatography model.
 pub mod langmuir_single;
 
 // ================================================================================================

@@ -22,9 +22,8 @@
 //!
 //! chrom-rs config (alias build)
 //!                  [--model single lambda=... langmuir-k=... port-number=...
-//!                                  column-length=... n-points=... dz=... fe=... ue=...]
-//!                  [--model multi n-points=... porosity=... velocity=...
-//!                                 column-length=... dz=... fe=... ue=... stationary-fraction=...]
+//!                                  porosity=... velocity=... column-length=... n-points=...]
+//!                  [--model multi n-points=... porosity=... velocity=... column-length=...]
 //!                  [--model species name=... lambda=... langmuir-k=... port-number=...]
 //!                  [--solver RK4 total-time=... time-steps=... [step=...]]
 //!                  [--solver Euler total-time=... time-steps=... [step=...]]

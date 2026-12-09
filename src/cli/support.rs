@@ -10,7 +10,7 @@
 //!
 //! `run`'s own `resolve_source` (the *required*-source variant, with the
 //! legacy-scalar fallback) and `resolve_new_outputs` stay in
-//! [`crate::cli::run`] — nothing outside that module uses them.
+//! [`run`](super::run) — nothing outside that module uses them.
 
 use std::path::Path;
 

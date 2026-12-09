@@ -36,9 +36,14 @@ pub enum ModelBuilder {
 
 /// Pending fields for a `LangmuirSingle` model.
 ///
-/// Field names mirror `LangmuirSingle`'s own struct fields exactly (not its
-/// constructor's `spatial_points` parameter name, which differs from the
-/// `n_points` field it sets).
+/// Holds the model's domain inputs, never the values derived from them
+/// (`dz`, `fe`, `ue` are computed when the model is built, #81). The
+/// isotherm fields mirror `LangmuirSingle`'s own struct fields; the column
+/// and mobile-phase fields mirror [`crate::domain::Column`]
+/// (`porosity`, `column_length`, `n_points`) and
+/// [`crate::domain::MobilePhase`] (`velocity`) — `LangmuirSingle` itself
+/// stores only the derived values, and its constructor's `spatial_points`
+/// parameter is not used as a name.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SingleModelBuilder {
     pub lambda: Option<f64>,
@@ -46,11 +51,10 @@ pub struct SingleModelBuilder {
     /// `f64` here — `LangmuirSingle::port_number` is `f64`, unlike
     /// [`SpeciesBuilder::port_number`] (`u32`, mirroring `SpeciesParams`).
     pub port_number: Option<f64>,
+    pub porosity: Option<f64>,
+    pub velocity: Option<f64>,
     pub column_length: Option<f64>,
     pub n_points: Option<usize>,
-    pub dz: Option<f64>,
-    pub fe: Option<f64>,
-    pub ue: Option<f64>,
 }
 
 impl SingleModelBuilder {
@@ -68,40 +72,35 @@ impl SingleModelBuilder {
         if other.port_number.is_some() {
             self.port_number = other.port_number;
         }
+        if other.porosity.is_some() {
+            self.porosity = other.porosity;
+        }
+        if other.velocity.is_some() {
+            self.velocity = other.velocity;
+        }
         if other.column_length.is_some() {
             self.column_length = other.column_length;
         }
         if other.n_points.is_some() {
             self.n_points = other.n_points;
         }
-        if other.dz.is_some() {
-            self.dz = other.dz;
-        }
-        if other.fe.is_some() {
-            self.fe = other.fe;
-        }
-        if other.ue.is_some() {
-            self.ue = other.ue;
-        }
     }
 }
 
 /// Pending fields for a `LangmuirMulti` model.
 ///
-/// Scalar field names mirror `LangmuirMulti`'s own struct fields exactly.
-/// `species` accumulates — it is never reset by a scalar-only `multi`
-/// occurrence, and a repeated species name is accepted here (name-collision
-/// checking belongs to `save`/`run`, not to construction).
+/// Holds the model's domain inputs, never the values derived from them
+/// (`dz`, `fe`, `ue`, `stationary_fraction` are computed when the model is
+/// built, #81). Scalar field names mirror `LangmuirMulti`'s own struct
+/// fields. `species` accumulates — it is never reset by a scalar-only
+/// `multi` occurrence, and a repeated species name is accepted here
+/// (name-collision checking belongs to `save`/`run`, not to construction).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MultiModelBuilder {
     pub n_points: Option<usize>,
     pub porosity: Option<f64>,
     pub velocity: Option<f64>,
     pub column_length: Option<f64>,
-    pub dz: Option<f64>,
-    pub fe: Option<f64>,
-    pub ue: Option<f64>,
-    pub stationary_fraction: Option<f64>,
     pub species: Vec<SpeciesBuilder>,
 }
 
@@ -122,18 +121,6 @@ impl MultiModelBuilder {
         }
         if other.column_length.is_some() {
             self.column_length = other.column_length;
-        }
-        if other.dz.is_some() {
-            self.dz = other.dz;
-        }
-        if other.fe.is_some() {
-            self.fe = other.fe;
-        }
-        if other.ue.is_some() {
-            self.ue = other.ue;
-        }
-        if other.stationary_fraction.is_some() {
-            self.stationary_fraction = other.stationary_fraction;
         }
     }
 
@@ -343,11 +330,10 @@ mod tests {
             lambda: Some(1.2),
             langmuir_k: Some(0.4),
             port_number: Some(2.0),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
             column_length: Some(0.25),
             n_points: Some(100),
-            dz: Some(0.0025),
-            fe: Some(1.5),
-            ue: Some(0.0025),
         });
 
         let mut chained = SingleModelBuilder::default();
@@ -364,6 +350,14 @@ mod tests {
             ..Default::default()
         });
         chained.merge(SingleModelBuilder {
+            porosity: Some(0.4),
+            ..Default::default()
+        });
+        chained.merge(SingleModelBuilder {
+            velocity: Some(0.001),
+            ..Default::default()
+        });
+        chained.merge(SingleModelBuilder {
             column_length: Some(0.25),
             ..Default::default()
         });
@@ -371,16 +365,36 @@ mod tests {
             n_points: Some(100),
             ..Default::default()
         });
-        chained.merge(SingleModelBuilder {
-            dz: Some(0.0025),
+
+        assert_eq!(one_call, chained);
+    }
+
+    #[test]
+    fn test_multi_scalars_one_call_equals_chained_calls() {
+        let mut one_call = MultiModelBuilder::default();
+        one_call.merge_scalars(MultiModelBuilder {
+            n_points: Some(100),
+            porosity: Some(0.4),
+            velocity: Some(0.001),
+            column_length: Some(0.25),
+            species: Vec::new(),
+        });
+
+        let mut chained = MultiModelBuilder::default();
+        chained.merge_scalars(MultiModelBuilder {
+            n_points: Some(100),
             ..Default::default()
         });
-        chained.merge(SingleModelBuilder {
-            fe: Some(1.5),
+        chained.merge_scalars(MultiModelBuilder {
+            porosity: Some(0.4),
             ..Default::default()
         });
-        chained.merge(SingleModelBuilder {
-            ue: Some(0.0025),
+        chained.merge_scalars(MultiModelBuilder {
+            velocity: Some(0.001),
+            ..Default::default()
+        });
+        chained.merge_scalars(MultiModelBuilder {
+            column_length: Some(0.25),
             ..Default::default()
         });
 
